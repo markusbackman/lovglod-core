@@ -3,6 +3,7 @@
 #include "ota_policy.h"
 #include "tls.h"
 #include "telemetry.h"
+#include "wait_reader.h"
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
@@ -191,6 +192,8 @@ String resolveSourceUrl(const String &source, bool beta) {
     return s;
 }
 
+constexpr uint16_t JSON_TIMEOUT_MS = 15000;
+
 // Strömmande GET som tolkar JSON genom ett filter. Filtret är inte kosmetiskt:
 // en GitHub-release med många assets är flera hundra kB och heapen tar slut
 // utan det.
@@ -202,11 +205,11 @@ static bool requestJson(const String &url, JsonDocument &doc, const JsonDocument
     configureTls(client);
 
     HTTPClient http;
-    http.setTimeout(15000);
+    http.setTimeout(JSON_TIMEOUT_MS);
     http.setConnectTimeout(10000);
     http.setReuse(false);
     http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-    // HTTP/1.0: då kan svaret inte komma chunkat. getStream() nedan ger råa
+    // HTTP/1.0: då kan svaret inte komma chunkat. WaitReader nedan ger råa
     // bytes från socketen — HTTPClient avkodar chunkar bara i writeToStream() —
     // och GitHub chunkar betalistan (fem releaser, ~50 kB) när den inte ligger i
     // deras cache. Kroppen börjar då med en chunkstorlek i hex i stället för "[",
@@ -230,8 +233,9 @@ static bool requestJson(const String &url, JsonDocument &doc, const JsonDocument
         return false;
     }
 
+    WaitReader<WiFiClientSecure> body(client, http.getSize(), JSON_TIMEOUT_MS);
     const DeserializationError err =
-        deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+        deserializeJson(doc, body, DeserializationOption::Filter(filter));
     http.end();
 
     if (err) { gStatus = String("Kunde inte tolka svaret: ") + err.c_str(); return false; }
