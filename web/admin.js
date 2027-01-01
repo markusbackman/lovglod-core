@@ -1,22 +1,19 @@
-// Adminsidan, lika för LövGlöd och Hejaklack. Det som är unikt för produkten
-// ligger i dess /product.js, som exporterar (allt utom fields får utelämnas):
+// Adminsidan. LövGlöds egen sida (src/portal.cpp där) är förlagan: samma
+// avsnitt, samma rader och samma ord. Det som är unikt för produkten ligger i
+// dess /product.js, som exporterar (allt utom fields får utelämnas):
 //
 //   export default {
-//     hero, settings, sections,         HTML till sidan: i rubriken, bland
-//                                       inställningarna och som egna avsnitt
+//     settings,                         HTML överst bland inställningarna
 //     advanced,                         tekniska inställningar, under Avancerat
 //     test, testTitle,                  egen vy för att prova produkten, och
-//                                       texten på knappen dit
+//                                       vad den heter
 //     css,                              egen stilmall
 //     fields: ['brightness', …],        id på egna formulärfält; sparas och fylls
 //                                       i av sidan under samma namn i /api/state
 //     init(ui),                         en gång, när HTML:en är på plats
-//     beforePoll(), render(state, ui),  före och efter varje hämtning av läget
-//     headline(state), eyebrow, lead(state), chips(state), deviceRows(state)
+//     statusRows(state),                egna rader i Status och i Teknisk status,
+//     deviceRows(state)                 [rubrik, färdig HTML, framhävd?]
 //   }
-//
-// Det som bara den som byggt enheten behöver ligger hopfällt under Avancerat,
-// som på LövGlöds sida: lägg det i advanced och deviceRows, inte i de andra.
 //
 // state.match är {live, next, last, table}, alla får saknas:
 //   live  {opp, home, us, them, period, clock, state, pp}
@@ -44,53 +41,61 @@ async function act(fn) {
   try { const r = await fn(); if (r?.msg) toast(r.msg); } catch (e) { toast(e.message); }
 }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// rader: [rubrik, färdig HTML]
-const rows = (el, list) => { el.innerHTML = list.filter(Boolean).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join(''); };
+// rader: [rubrik, färdig HTML, framhävd?]
+const rows = (el, list) => { el.innerHTML = list.filter(Boolean).map(([k, v, hi]) => `<tr><td>${esc(k)}</td><td${hi ? ' class="ok"' : ''}>${v}</td></tr>`).join(''); };
 const pad = n => String(n).padStart(2, '0');
 const DAYS = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'];
-const when = s => { if (!s) return '—'; const d = new Date(s * 1000); return `${DAYS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const ago = s => { if (s < 90) return `${s} s`; if (s < 5400) return `${Math.round(s / 60)} min`; if (s < 172800) return `${Math.round(s / 3600)} h`; return `${Math.round(s / 86400)} d`; };
-const ui = { $, toast, post, act, esc, rows, pad, when, ago, poll };
+const clock = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const when = s => { if (!s) return '—'; const d = new Date(s * 1000); return `${DAYS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1} ${clock(d)}`; };
+const ui = { $, toast, post, act, esc, rows, pad, when, poll };
 
 // ── produktens delar ────────────────────────────────────────────────────────
 if (product.css) document.head.appendChild(document.createElement('style')).textContent = product.css;
-$('heroSlot').innerHTML = product.hero ?? '';
 $('settingsSlot').innerHTML = product.settings ?? '';
-$('productSlot').innerHTML = product.sections ?? '';
 $('advancedSlot').innerHTML = product.advanced ?? '';
 $('testSlot').innerHTML = product.test ?? '';
 $('testLink').textContent = product.testTitle ?? 'Testa';
 $('testLink').hidden = !product.test;
 
-// Testvyn har en egen adress (#testa), så att telefonens bakåtknapp fungerar.
-function showView(scroll) {
-  const test = location.hash === '#testa' && !!product.test;
-  $('home').hidden = test;
-  $('test').hidden = !test;
-  if (scroll) window.scrollTo(0, 0);
+// ── vyer ────────────────────────────────────────────────────────────────────
+// Testvyn och felsökningen har egna adresser, så att bakåtknappen fungerar.
+const view = () => (location.hash === '#testa' && product.test ? 'test' : location.hash === '#felsokning' ? 'debugView' : 'home');
+function showView() {
+  for (const id of ['home', 'test', 'debugView']) $(id).hidden = id !== view();
+  if (view() === 'debugView') loadDebug();
+  renderHead();
 }
-addEventListener('hashchange', () => showView(true));
-showView(false);
+async function loadDebug() {
+  const pre = $('debug');
+  pre.textContent = 'Hämtar…';
+  try { pre.textContent = await (await fetch('/api/debug')).text(); } catch (e) { pre.textContent = e.message; }
+}
+function renderHead() {
+  if (!state) return;
+  const s = state, v = view();
+  $('eyebrow').textContent = v === 'home' ? [s.name, `v${s.fw}`, s.ip].filter(Boolean).join(' · ') : 'Admin';
+  $('heading').textContent = v === 'home' ? s.title : v === 'test' ? product.testTitle ?? 'Testa' : 'Felsökning';
+  $('lead').innerHTML = `Läge: <b>${esc(s.state)}</b>`;
+}
+addEventListener('hashchange', () => { showView(); window.scrollTo(0, 0); });
 
 // ── inställningar ───────────────────────────────────────────────────────────
-const FIELDS = ['name', 'goalDelayS', 'otaSource', 'otaBeta', 'statsLevel', ...product.fields];
+const FIELDS = ['name', 'goalDelayS', 'otaSource', 'otaBeta', 'statsLevel', 'debugPush', ...product.fields];
 // <output data-for=id data-unit=" %" data-zero="släckt"> bredvid ett reglage
-// visar värdet.
+// visar värdet. data-number och data-bool på en select säger vad den sparas som.
 function showRanges() {
-  $('goalDelaySV').textContent = +$('goalDelayS').value ? `${$('goalDelayS').value} s` : 'av';
   document.querySelectorAll('output[data-for]').forEach(o => {
     const v = $(o.dataset.for).value;
     o.textContent = +v || !o.dataset.zero ? v + (o.dataset.unit ?? '') : o.dataset.zero;
   });
-  $('betaWarn').hidden = !$('otaBeta').checked;
+  $('betaWarn').hidden = $('otaBeta').value !== '1';
 }
 function fillForm(s) {
   for (const id of FIELDS) {
     const el = $(id);
-    if (el.type === 'checkbox') el.checked = !!s[id]; else el.value = s[id];
+    if (el.type === 'checkbox') el.checked = !!s[id];
+    else el.value = 'bool' in el.dataset ? +!!s[id] : s[id];
   }
-  $('debugPush').checked = s.debugPush;
-  $('pushBox').hidden = !s.debugPush;
   showRanges();
 }
 function readForm() {
@@ -98,22 +103,19 @@ function readForm() {
   for (const id of FIELDS) {
     const el = $(id);
     out[id] = el.type === 'checkbox' ? el.checked
-      : el.type === 'range' || el.type === 'number' || 'number' in el.dataset ? +el.value : el.value;
+      : 'bool' in el.dataset ? el.value === '1'
+      : el.type === 'range' || el.type === 'number' || 'number' in el.dataset ? Math.round(+el.value) : el.value;
   }
   return out;
 }
 for (const id of FIELDS) $(id).addEventListener('input', () => { dirty = true; showRanges(); });
-async function save() {
-  await act(async () => { const r = await post('/api/settings', readForm()); dirty = false; poll(); return r; });
-}
-document.querySelectorAll('.save').forEach(b => b.addEventListener('click', save));
+document.querySelectorAll('.save').forEach(b => b.addEventListener('click', () => act(async () => {
+  const r = await post('/api/settings', readForm());
+  dirty = false; poll();
+  return r;
+})));
 
-// ── testläge ────────────────────────────────────────────────────────────────
-$('debugPush').addEventListener('change', () => act(async () => {
-  const on = $('debugPush').checked;
-  await post('/api/settings', { debugPush: on });
-  $('pushBox').hidden = !on;
-}));
+// ── felsökningsläget ────────────────────────────────────────────────────────
 $('pushGo').addEventListener('click', () => act(async () => {
   await post('/api/push', { live: {
     us: +$('pUs').value, them: +$('pThem').value, period: +$('pPeriod').value,
@@ -132,64 +134,62 @@ document.querySelectorAll('[data-post]').forEach(b => b.addEventListener('click'
   if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
   act(async () => { const r = await post(b.dataset.post); setTimeout(poll, 1500); return r; });
 }));
-$('showDebug').addEventListener('click', async () => {
-  const pre = $('debug');
-  if (!pre.hidden) { pre.hidden = true; return; }
-  pre.textContent = 'Hämtar…'; pre.hidden = false;
-  try { pre.textContent = await (await fetch('/api/debug')).text(); } catch (e) { pre.textContent = e.message; }
-});
 
 // ── läget ───────────────────────────────────────────────────────────────────
 const LIVE = { intermission: 'paus', overtime: 'övertid', shootout: 'straffar', decided: 'slut' };
-const game = (m, sep, mid) => `${m.home ? 'IFB' : esc(m.opp)} ${mid ?? sep} ${m.home ? esc(m.opp) : 'IFB'}`;
+const game = (m, mid) => `${m.home ? 'IFB' : esc(m.opp)} ${mid} ${m.home ? esc(m.opp) : 'IFB'}`;
 const score = (m, sep) => `${m.home ? m.us : m.them}${sep}${m.home ? m.them : m.us}`;
+function updateStatus(s) {
+  const o = s.ota;
+  if (!s.settings.otaSource) return 'Av — ingen uppdateringskälla';
+  const t = o.result ? esc(o.result) + (o.checkedAt ? ` · kollade ${clock(new Date(o.checkedAt * 1000))}` : '')
+    : o.onTrial ? `Nyss uppdaterad till ${esc(s.fw)} — provkörs` : 'Inte kollat sedan starten';
+  const m = o.nextInMin;
+  return t + (o.onTrial ? ' · kollar igen när den är kvitterad' : m > 0 ? ` · nästa om ${m < 60 ? `${m} min` : `${Math.round(m / 60)} h`}` : ' · kollar strax');
+}
 function render(s) {
-  document.title = s.title;
+  document.title = `${s.title} — Admin`;
   $('title').textContent = s.title;
   $('goalDelayS').max = s.goalDelayMax;
-  const eyebrow = product.eyebrow ?? 'Just nu';
-  $('eyebrow').textContent = s.name ? `${s.name} · ${eyebrow.toLowerCase()}` : eyebrow;
-  $('headline').textContent = product.headline?.(s) ?? s.state;
-  $('lead').textContent = product.lead?.(s) ?? (product.headline ? s.state : '');
-  const { live: L, last, next, table: t } = s.match;
-  const chips = [];
-  if (L) chips.push('<span class="chip live">LIVE</span>');
-  const plain = [s.push && 'Testläge', ...(product.chips?.(s) ?? []), !s.timeSynced && 'Klockan inte satt'];
-  $('chips').innerHTML = chips.concat(plain.filter(Boolean).map(c => `<span class="chip">${esc(c)}</span>`)).join('');
-
+  renderHead();
+  const { live: L, last, next } = s.match, set = s.settings;
   rows($('match'), [
-    L && ['Live', `<b>${game(L, '', score(L, ' – '))}</b> · ${L.state === 'ongoing' ? `P${L.period} ${Math.floor(L.clock / 60)}:${pad(L.clock % 60)}` : LIVE[L.state] ?? esc(L.state)}${L.pp ? ` · ${L.pp === 'us' ? 'PP' : 'BP'}` : ''}`],
-    ['Nästa match', next ? `${game(next, '–')} · ${when(next.start)}` : '—'],
-    ['Senast', last ? `${game(last, '', score(last, '–'))} · ${last.won ? 'vinst' : 'förlust'}${last.so ? ' (str)' : last.ot ? ' (öt)' : ''}` : '—'],
-    ['Tabellen', t ? `${t.pos}:a av ${t.teams} · ${t.points} p på ${t.played} matcher${t.zone ? ` · ${esc(t.zone)}` : ''}` : '—'],
+    ['Läge', esc(s.state), true],
+    s.stats.available && ['Kod', esc(s.stats.code)],
+    // Felsökningsläge betyder att enheten inte följer SHL. Det ska synas även
+    // för den som aldrig fäller ut Avancerat.
+    set.debugPush && ['Felsökningsläge', 'På — tar emot push på /api/push', true],
+    L ? ['Pågående match', game(L, '–'), true] : ['Nästa match', next ? `${game(next, '–')} · ${when(next.start)}` : '—'],
+    ['Senaste resultat', last ? `${game(last, score(last, '–'))}${last.so ? ' (str)' : last.ot ? ' (öt)' : ''}` : '—'],
+    ['Ställning nu', L ? `${score(L, '–')} · ${L.state === 'ongoing' ? `P${L.period} ${Math.floor(L.clock / 60)}:${pad(L.clock % 60)}` : LIVE[L.state] ?? esc(L.state)}${L.pp ? ` · ${L.pp === 'us' ? 'PP' : 'BP'}` : ''}` : '—'],
+    ...(product.statusRows?.(s, ui) ?? []),
     // Utan klocka är matchläget tyst avstängt, och det ska synas här.
-    !s.timeSynced && ['Klocka', 'Inte satt: matchläge och mål är avstängda'],
+    !s.timeSynced && ['Klocka', 'INTE synkad — matchläge och mål är avstängda'],
   ]);
-  const o = s.ota;
+  const now = new Date(s.time * 1000);
   rows($('device'), [
-    ['Version', `v${esc(s.fw)}${o.onTrial ? ' · på prov, inte kvitterad' : ''}`],
-    ['Uppdatering', !s.settings.otaSource ? 'av' : [
-      o.result ? esc(o.result) + (o.checkedAt ? ` · ${when(o.checkedAt)}` : '') : 'Inte kollat sedan starten',
-      o.onTrial ? 'kollar igen när den är kvitterad' : `nästa om ${Math.max(0, o.nextInMin)} min`].join(' · ')],
-    ['Live-ström', s.shl.sse ? `ansluten · ${s.shl.frames} ramar` : L ? 'inte ansluten' : 'av (ingen match)'],
-    s.shl.error && ['Senaste fel', esc(s.shl.error)],
-    ['Adress', `${esc(s.ip)} · ${esc(s.host)}`],
+    ['Datakälla', s.push ? 'push från mockservern' : 'shl.se (skarp)', s.push],
+    ['Klocka', s.timeSynced ? `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${clock(now)}` : 'INTE synkad', s.timeSynced],
+    ['Live-ström', s.shl.sse ? 'Ansluten' : 'Av'],
+    ...(product.deviceRows?.(s, ui) ?? []),
+    ['WiFi-nät', `${esc(s.ssid)} (${esc(s.ip)})`],
     ['Signal', `${s.rssi} dBm`],
-    ['Igång sedan', ago(s.uptime)],
+    ['Ledigt minne', `${Math.floor(s.heap / 1024)} kB`],
+    ['Upptid', `${Math.floor(s.uptime / 60)} min`],
     ['Senaste omstart', esc(s.resetReason)],
-    ['Starter', `${s.boots}${s.badBoots ? ` · ${s.badBoots} onormala i rad` : ''}`],
-    ['Ledigt minne', `${Math.round(s.heap / 1024)} kB`],
-    s.stats.available && ['Senaste rapport', esc(s.stats.result)],
-    ...(product.deviceRows?.(s) ?? []),
+    ['Omstarter', `${s.badBoots} onormala i rad (${s.boots} starter totalt)`, s.badBoots > 0],
+    ['Firmware', esc(s.fw) + (s.ota.onTrial ? ' — på prov, inte kvitterad' : ''), s.ota.onTrial],
+    ['Uppdatering', updateStatus(s)],
+    ['Kanal', set.otaBeta ? 'Beta' : 'Stabil'],
+    s.stats.available && ['Driftstatistik', ['Av', 'Grund', 'Utökad'][set.statsLevel]],
   ]);
+  $('pushBox').hidden = !set.debugPush;
   document.querySelectorAll('.statsBox').forEach(b => { b.hidden = !s.stats.available; });
   $('code').textContent = s.stats.code;
-  product.render?.(s, ui);
 }
 
 async function poll() {
   try {
-    product.beforePoll?.();
     const s = await (await fetch('/api/state')).json();
     const first = !state;
     state = s;
@@ -203,4 +203,5 @@ async function poll() {
 
 product.init?.(ui);
 await poll();
+showView();
 setInterval(poll, 2000);

@@ -30,7 +30,7 @@ Varje projekt pekar på en bestämd commit på main och väljer själv när det 
 
 ## Adminsidan
 
-Sidan i `web/` följer LövGlöds: status, inställningar, åtgärder och hjälp överst,
+Sidan i `web/` följer LövGlöds, som är förlagan: samma avsnitt, rader och ord. Status, inställningar, åtgärder och hjälp överst,
 och allt tekniskt (uppdateringar, statistik, testläge, felsökning) hopfällt under
 Avancerat. Det unika lägger projektet till på två
 ställen: en `/product.js` (vad den exporterar står överst i `web/admin.js`) och

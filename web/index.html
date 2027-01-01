@@ -11,13 +11,9 @@
 <header class="bar"><div class="in"><span class="mk"></span><b id="title"></b><small>Admin</small></div></header>
 
 <section class="hero"><div class="in">
-  <div id="heroSlot"></div>
-  <div>
-    <p class="eye" id="eyebrow">Just nu</p>
-    <h1 id="headline">—</h1>
-    <p class="lead" id="lead">Hämtar läget…</p>
-    <div class="chips" id="chips"></div>
-  </div>
+  <p class="eye" id="eyebrow">Admin</p>
+  <h1 id="heading">Admin</h1>
+  <p class="lead" id="lead">Hämtar läget…</p>
 </div></section>
 
 <main class="in" id="home">
@@ -25,15 +21,12 @@
 <h2>Status</h2>
 <div class="card"><table id="match"></table></div>
 
-<div id="productSlot"></div>
-
 <h2>Inställningar</h2>
 <div class="card">
   <div id="settingsSlot"></div>
-  <label for="goalDelayS">Tv-fördröjning <output id="goalDelaySV"></output></label>
-  <input type="range" id="goalDelayS" min="0" max="180" step="5">
-  <p class="note">Så många sekunder ligger din tv efter arenan. Målen väntar lika länge, så att ingen får dem avslöjade.</p>
-  <label for="name">Namn (valfritt)</label>
+  <label for="goalDelayS">Tv-fördröjning (sekunder som din tv ligger efter arenan — SHL:s egen fördröjning dras av)</label>
+  <input type="number" id="goalDelayS" min="0">
+  <label for="name">Namn (valfritt — står överst här och i driftstatistiken)</label>
   <input id="name" maxlength="32" placeholder="t.ex. Vardagsrummet">
   <button class="save">Spara inställningar</button>
 </div>
@@ -47,7 +40,7 @@
 <div class="statsBox">
 <h2>Hjälp</h2>
 <div class="card">
-  <p>Behöver du hjälp? Uppge koden, så vet vi vilken enhet det gäller.</p>
+  <p>Behöver du hjälp? Uppge koden, så vet vi vilken det gäller.</p>
   <p class="code" id="code"></p>
   <button class="ghost" data-post="/api/stats/send">Skicka status till support</button>
   <p class="note">En hel hälsorapport, en gång: version, omstarter, WiFi-signal, minne och inställningar. Inget om ditt nät eller hem.</p>
@@ -56,7 +49,7 @@
 
 <details class="adv">
 <summary>Avancerat</summary>
-<p class="note">För den som byggt enheten: uppdateringar, driftstatistik, testläge och teknisk status.</p>
+<p class="note">För den som byggt enheten: uppdateringar, driftstatistik, felsökningsläge och teknisk status.</p>
 
 <h2>Teknisk status</h2>
 <div class="card"><table id="device"></table></div>
@@ -66,23 +59,31 @@
   <div id="advancedSlot"></div>
   <label for="otaSource">Uppdateringskälla (tom = av)</label>
   <input id="otaSource" placeholder="owner/repo eller https://…/firmware.json">
-  <label class="check"><input type="checkbox" id="otaBeta"> Betakanal (förhandsversioner)</label>
-  <p class="warn" id="betaWarn" hidden><b>Varning: betakanalen</b>Betaversioner är otestade. En beta kan sluta svara, tappa WiFi eller fastna vid start, och då måste enheten flashas om över USB.</p>
+  <label for="otaBeta">Uppdateringskanal</label>
+  <select id="otaBeta" data-bool>
+    <option value="0">Stabil</option>
+    <option value="1">Beta — förhandsversioner, kollar oftare</option>
+  </select>
+  <p class="warn" id="betaWarn" hidden><b>Varning — betakanalen</b>Betaversioner är otestade. En beta kan sluta svara, tappa WiFi eller fastna vid start, och då måste enheten flashas om över USB.</p>
   <div class="statsBox">
-    <label for="statsLevel">Driftstatistik (vad som skickas syns under Felsökning)</label>
+    <label for="statsLevel">Driftstatistik — vad som skickas syns under Felsökning</label>
     <select id="statsLevel" data-number>
-      <option value="2">Utökad: hela hälsorapporten var 6:e timme</option>
-      <option value="1">Grund: version, omstarter och uppdateringar en gång per dygn</option>
-      <option value="0">Av: skickar ingenting</option>
+      <option value="2">Utökad — hela hälsorapporten var 6:e timme</option>
+      <option value="1">Grund — version, omstarter och uppdateringar en gång per dygn</option>
+      <option value="0">Av — skickar ingenting</option>
     </select>
   </div>
+  <label for="debugPush">Felsökningsläge — ta emot matchläge på /api/push</label>
+  <select id="debugPush" data-bool>
+    <option value="1">På — mockservern får styra</option>
+    <option value="0">Av</option>
+  </select>
   <button class="save">Spara inställningar</button>
 </div>
 
-<h2>Testläge</h2>
+<div id="pushBox" hidden>
+<h2>Matchläge på prov</h2>
 <div class="card">
-  <label class="check"><input type="checkbox" id="debugPush"> Låt sidan (och mock-servern) styra matchläget</label>
-  <div id="pushBox" hidden>
     <div class="grid2">
       <div><label for="pUs">Löven</label><input type="number" id="pUs" min="0" value="0"></div>
       <div><label for="pThem">Motståndare</label><input type="number" id="pThem" min="0" value="0"></div>
@@ -95,24 +96,31 @@
     </div>
     <button id="pushGo">Visa matchläget</button><button class="ghost" id="pushEnd">Tillbaka till SHL</button>
     <p class="note">Ett påhittat matchläge gäller i fem minuter efter senaste ändringen, sedan tar SHL över igen.</p>
-  </div>
+</div>
 </div>
 
 <h2>Fler åtgärder</h2>
 <div class="card">
   <button class="ghost" data-post="/api/refresh">Hämta matchdata nu</button>
   <button class="ghost" data-post="/api/ota/check">Sök efter uppdatering nu</button>
-  <button class="ghost" data-post="/api/netcheck">Testa nätverket</button>
   <button class="ghost" data-post="/api/restart" data-confirm="Starta om?">Starta om</button>
-  <button class="ghost" id="showDebug">Felsökning</button>
-  <pre id="debug" hidden></pre>
 </div>
+<a class="back" href="#felsokning">Felsökning →</a>
 </details>
 
+<p class="foot">Vad som än händer står vi här.</p>
 </main>
 
 <main class="in" id="test" hidden>
   <div id="testSlot"></div>
+  <a class="back" href="#">← Tillbaka</a>
+</main>
+
+<main class="in" id="debugView" hidden>
+  <h2>Mätvärden</h2>
+  <div class="card"><pre id="debug"></pre></div>
+  <h2>Nätverk</h2>
+  <div class="card"><button class="ghost" data-post="/api/netcheck">Kör om nätverkstestet</button></div>
   <a class="back" href="#">← Tillbaka</a>
 </main>
 

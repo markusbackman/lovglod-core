@@ -198,6 +198,7 @@ void handleState() {
     d["host"]        = String(product().hostname) + ".local";
     d["fw"]          = product().version;
     d["name"]        = s.name;
+    d["ssid"]        = WiFi.SSID();
     d["ip"]          = WiFi.localIP().toString();
     d["rssi"]        = WiFi.RSSI();
     d["uptime"]      = millis() / 1000;

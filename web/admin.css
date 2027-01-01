@@ -12,14 +12,10 @@ body{margin:0;background:var(--bg);color:#000;font:16px/1.5 var(--body)}
 .bar b{font:700 24px var(--disp);text-transform:uppercase;letter-spacing:.01em}
 .bar small{margin-left:auto;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.7)}
 .hero{background:var(--g7);color:#fff;padding:24px 0 28px}
-.hero .in{display:grid;gap:24px;justify-items:center;text-align:center}
 .eye{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
-h1{margin:0;font:700 46px/.95 var(--disp);text-transform:uppercase}
-.lead{margin:10px 0 0;font-size:17px;color:rgba(255,255,255,.88)}
-.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
-.chips:empty{display:none}
-.chip{padding:4px 10px;background:rgba(255,255,255,.12);font-size:13px;font-weight:600}
-.chip.live{background:var(--red)}
+h1{margin:0;font:700 44px/.95 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}
+.lead{margin:12px 0 0;font-size:17px;color:rgba(255,255,255,.88)}
+.lead b{color:#fff}
 main.in{padding-top:24px;padding-bottom:48px}
 h2{display:flex;align-items:center;gap:10px;margin:34px 0 12px;font:700 26px/1 var(--disp);text-transform:uppercase}
 h2:before{content:"";flex:none;width:7px;height:26px;background:var(--g7)}
@@ -45,9 +41,11 @@ button.ghost:hover,a.btn:hover{filter:none;background:var(--g7);color:#fff}
 table{width:100%;border-collapse:collapse;font-size:15px}
 td{padding:8px 0;vertical-align:top;overflow-wrap:anywhere}
 tr+tr td{border-top:1px solid var(--line)}
-td:first-child{width:38%;padding-right:12px;font-size:13px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--mut)}
+td:first-child{width:40%;padding-right:12px;font-size:13px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--mut)}
 .note{margin:10px 0 0;font-size:14px;color:var(--mut)}
 .code{margin:4px 0 14px;font:700 34px/1.1 var(--disp);letter-spacing:.06em;color:var(--g7);font-variant-numeric:tabular-nums;user-select:all}
+.ok{font-weight:700;color:var(--g7)}
+.foot{margin:32px 0 0;text-align:center;font-size:14px;font-style:italic;color:var(--mut)}
 .back{display:inline-flex;align-items:center;min-height:44px;text-transform:uppercase;letter-spacing:.06em;font-size:14px;text-decoration:none}
 details.adv{margin-top:32px}
 details.adv summary{list-style:none;cursor:pointer;display:flex;align-items:center;min-height:48px;padding:0 16px;border:2px solid var(--g7);
@@ -59,9 +57,9 @@ details.adv summary:hover{background:var(--g7);color:#fff}
 details.adv>h2{margin-top:24px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--g8);color:#fff;padding:10px 18px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
-pre{margin:12px 0 0;white-space:pre-wrap;word-break:break-all;font:12px/1.45 ui-monospace,Menlo,monospace;background:var(--g9);color:#D8E3DD;padding:12px;max-height:300px;overflow:auto}
+pre{margin:0;white-space:pre-wrap;word-break:break-all;font:12px/1.45 ui-monospace,Menlo,monospace;background:var(--g9);color:#D8E3DD;padding:12px;overflow:auto}
 a{color:var(--g7);font-weight:700}
 [hidden]{display:none!important}
 .warn{margin:12px 0 0;padding:16px;background:var(--gold);color:#000;font-size:15px;line-height:1.45}
 .warn b{display:block;margin-bottom:6px}
-#heroSlot:empty,#settingsSlot:empty,#advancedSlot:empty{display:none}
+#settingsSlot:empty,#advancedSlot:empty{display:none}
