@@ -1,0 +1,36 @@
+name: Bygg
+
+# Värdtester, och ett bygge på vardera produktens plattform.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install --upgrade platformio
+      - run: pio test -d ci/native
+
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        product: [lovglod, hejaklack]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: pio-${{ matrix.product }}-${{ hashFiles('ci/esp32/platformio.ini') }}
+      - run: pip install --upgrade platformio
+      - run: pio run -d ci/esp32 -e ${{ matrix.product }}
