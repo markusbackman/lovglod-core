@@ -2,9 +2,11 @@
 // ligger i dess /product.js, som exporterar (allt utom fields får utelämnas):
 //
 //   export default {
-//     hero, settings, sections, test,   HTML till sidans fyra platser: bredvid
-//                                       rubriken, bland inställningarna, som
-//                                       egna avsnitt och under Testa
+//     hero, settings, sections,         HTML till sidan: i rubriken, bland
+//                                       inställningarna och som egna avsnitt
+//     advanced,                         tekniska inställningar, under Avancerat
+//     test, testTitle,                  egen vy för att prova produkten, och
+//                                       texten på knappen dit
 //     css,                              egen stilmall
 //     fields: ['brightness', …],        id på egna formulärfält; sparas och fylls
 //                                       i av sidan under samma namn i /api/state
@@ -12,6 +14,9 @@
 //     beforePoll(), render(state, ui),  före och efter varje hämtning av läget
 //     headline(state), eyebrow, lead(state), chips(state), deviceRows(state)
 //   }
+//
+// Det som bara den som byggt enheten behöver ligger hopfällt under Avancerat,
+// som på LövGlöds sida: lägg det i advanced och deviceRows, inte i de andra.
 //
 // state.match är {live, next, last, table}, alla får saknas:
 //   live  {opp, home, us, them, period, clock, state, pp}
@@ -52,12 +57,25 @@ if (product.css) document.head.appendChild(document.createElement('style')).text
 $('heroSlot').innerHTML = product.hero ?? '';
 $('settingsSlot').innerHTML = product.settings ?? '';
 $('productSlot').innerHTML = product.sections ?? '';
+$('advancedSlot').innerHTML = product.advanced ?? '';
 $('testSlot').innerHTML = product.test ?? '';
+$('testLink').textContent = product.testTitle ?? 'Testa';
+$('testLink').hidden = !product.test;
+
+// Testvyn har en egen adress (#testa), så att telefonens bakåtknapp fungerar.
+function showView(scroll) {
+  const test = location.hash === '#testa' && !!product.test;
+  $('home').hidden = test;
+  $('test').hidden = !test;
+  if (scroll) window.scrollTo(0, 0);
+}
+addEventListener('hashchange', () => showView(true));
+showView(false);
 
 // ── inställningar ───────────────────────────────────────────────────────────
-const FIELDS = ['name', 'goalDelayS', 'otaSource', 'otaBeta', ...product.fields];
-// <output data-for=id data-unit=" %" data-zero="släckt"> eller span#<id>V bredvid
-// ett reglage visar värdet.
+const FIELDS = ['name', 'goalDelayS', 'otaSource', 'otaBeta', 'statsLevel', ...product.fields];
+// <output data-for=id data-unit=" %" data-zero="släckt"> bredvid ett reglage
+// visar värdet.
 function showRanges() {
   $('goalDelaySV').textContent = +$('goalDelayS').value ? `${$('goalDelayS').value} s` : 'av';
   document.querySelectorAll('output[data-for]').forEach(o => {
@@ -73,7 +91,6 @@ function fillForm(s) {
   }
   $('debugPush').checked = s.debugPush;
   $('pushBox').hidden = !s.debugPush;
-  $('statsLevel').value = String(s.statsLevel);
   showRanges();
 }
 function readForm() {
@@ -89,9 +106,7 @@ for (const id of FIELDS) $(id).addEventListener('input', () => { dirty = true; s
 async function save() {
   await act(async () => { const r = await post('/api/settings', readForm()); dirty = false; poll(); return r; });
 }
-$('save').addEventListener('click', save);
-$('saveOta').addEventListener('click', save);
-$('statsLevel').addEventListener('change', () => act(() => post('/api/settings', { statsLevel: +$('statsLevel').value })));
+document.querySelectorAll('.save').forEach(b => b.addEventListener('click', save));
 
 // ── testläge ────────────────────────────────────────────────────────────────
 $('debugPush').addEventListener('change', () => act(async () => {
@@ -131,7 +146,6 @@ const score = (m, sep) => `${m.home ? m.us : m.them}${sep}${m.home ? m.them : m.
 function render(s) {
   document.title = s.title;
   $('title').textContent = s.title;
-  $('fw').textContent = `v${s.fw}`;
   $('goalDelayS').max = s.goalDelayMax;
   const eyebrow = product.eyebrow ?? 'Just nu';
   $('eyebrow').textContent = s.name ? `${s.name} · ${eyebrow.toLowerCase()}` : eyebrow;
@@ -140,7 +154,7 @@ function render(s) {
   const { live: L, last, next, table: t } = s.match;
   const chips = [];
   if (L) chips.push('<span class="chip live">LIVE</span>');
-  const plain = [s.push && 'Testläge', `${s.rssi} dBm`, ...(product.chips?.(s) ?? []), !s.timeSynced && 'Klockan inte satt'];
+  const plain = [s.push && 'Testläge', ...(product.chips?.(s) ?? []), !s.timeSynced && 'Klockan inte satt'];
   $('chips').innerHTML = chips.concat(plain.filter(Boolean).map(c => `<span class="chip">${esc(c)}</span>`)).join('');
 
   rows($('match'), [
@@ -148,24 +162,28 @@ function render(s) {
     ['Nästa match', next ? `${game(next, '–')} · ${when(next.start)}` : '—'],
     ['Senast', last ? `${game(last, '', score(last, '–'))} · ${last.won ? 'vinst' : 'förlust'}${last.so ? ' (str)' : last.ot ? ' (öt)' : ''}` : '—'],
     ['Tabellen', t ? `${t.pos}:a av ${t.teams} · ${t.points} p på ${t.played} matcher${t.zone ? ` · ${esc(t.zone)}` : ''}` : '—'],
+    // Utan klocka är matchläget tyst avstängt, och det ska synas här.
+    !s.timeSynced && ['Klocka', 'Inte satt: matchläge och mål är avstängda'],
+  ]);
+  const o = s.ota;
+  rows($('device'), [
+    ['Version', `v${esc(s.fw)}${o.onTrial ? ' · på prov, inte kvitterad' : ''}`],
+    ['Uppdatering', !s.settings.otaSource ? 'av' : [
+      o.result ? esc(o.result) + (o.checkedAt ? ` · ${when(o.checkedAt)}` : '') : 'Inte kollat sedan starten',
+      o.onTrial ? 'kollar igen när den är kvitterad' : `nästa om ${Math.max(0, o.nextInMin)} min`].join(' · ')],
     ['Live-ström', s.shl.sse ? `ansluten · ${s.shl.frames} ramar` : L ? 'inte ansluten' : 'av (ingen match)'],
     s.shl.error && ['Senaste fel', esc(s.shl.error)],
-  ]);
-  rows($('device'), [
     ['Adress', `${esc(s.ip)} · ${esc(s.host)}`],
+    ['Signal', `${s.rssi} dBm`],
     ['Igång sedan', ago(s.uptime)],
     ['Senaste omstart', esc(s.resetReason)],
     ['Starter', `${s.boots}${s.badBoots ? ` · ${s.badBoots} onormala i rad` : ''}`],
     ['Ledigt minne', `${Math.round(s.heap / 1024)} kB`],
+    s.stats.available && ['Senaste rapport', esc(s.stats.result)],
     ...(product.deviceRows?.(s) ?? []),
   ]);
-  rows($('ota'), [
-    ['Version', `v${esc(s.fw)}${s.ota.onTrial ? ' · på prov, inte kvitterad' : ''}`],
-    ['Senaste kontroll', s.ota.result ? `${esc(s.ota.result)}${s.ota.checkedAt ? ' · ' + when(s.ota.checkedAt) : ''}` : 'Ingen ännu'],
-    ['Nästa kontroll', !s.settings.otaSource ? 'av' : s.ota.onTrial ? 'när den nya versionen kvitterats' : `om ${Math.max(0, s.ota.nextInMin)} min`],
-  ]);
-  $('statsBox').hidden = !s.stats.available;
-  rows($('stats'), [['Kod för support', esc(s.stats.code)], ['Senaste rapport', esc(s.stats.result)]]);
+  document.querySelectorAll('.statsBox').forEach(b => { b.hidden = !s.stats.available; });
+  $('code').textContent = s.stats.code;
   product.render?.(s, ui);
 }
 
