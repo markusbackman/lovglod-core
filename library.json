@@ -1,6 +1,6 @@
 {
   "name": "lovglod-core",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Gemensam kod för LövGlöd och Hejaklack: SHL-data, signerad självuppdatering, nätverkskoll, driftstatistik och skydd för adminsidan",
   "license": "MIT",
   "frameworks": "arduino",
