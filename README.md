@@ -18,11 +18,11 @@ respektive projekt.
 ## Använda
 
 ```ini
-lib_deps = https://github.com/markusbackman/lovglod-core.git#v0.1.0
+lib_deps = https://github.com/markusbackman/lovglod-core.git#<commit>
 ```
 
 Anropa `LovGlodCore::begin()` i `setup()`, efter att inställningarna lästs in.
-Varje projekt pekar på en tagg och väljer själv när det höjer den.
+Varje projekt pekar på en bestämd commit på main och väljer själv när det byter.
 
 ## Ändra
 
@@ -34,7 +34,7 @@ pio test -d ci/native
 pio run  -d ci/esp32
 ```
 
-Lägg en ny tagg när något ändrats, och höj den sedan i projekten.
+När CI är grön på main: byt commit i projektens `platformio.ini`.
 
 `lovglod-ota-manifest-v1` i `ota_policy.cpp` är en del av det som signeras.
 Ändras den slutar enheter ute i fält att ta emot uppdateringar.
