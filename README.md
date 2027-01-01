@@ -12,6 +12,8 @@ respektive projekt.
 | `shl_config.h` | laget, servrarna, matchfönstret, gränserna för tv-fördröjningen |
 | `updater`, `ota_policy` | signerad självuppdatering från GitHub Releases, bara till nyare versioner |
 | `netcheck` | nätverkskollen: DNS, routing, blockerade portar |
+| `telemetry` | driftstatistiken till flottans sida, i två nivåer, aldrig under en match |
+| `offlinelog` | minns WiFi-avbrott tills statistiken fått kvittens |
 | `request_guard` | skyddar adminsidan mot anrop från främmande webbplatser |
 | `lovglod_core.h` | produktens namn, nyckel och version, och krokarna ut till den |
 

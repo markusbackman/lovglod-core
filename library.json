@@ -1,7 +1,7 @@
 {
   "name": "lovglod-core",
-  "version": "0.1.0",
-  "description": "Gemensam kod för LövGlöd och Hejaklack: SHL-data, signerad självuppdatering, nätverkskoll och skydd för adminsidan",
+  "version": "0.2.0",
+  "description": "Gemensam kod för LövGlöd och Hejaklack: SHL-data, signerad självuppdatering, nätverkskoll, driftstatistik och skydd för adminsidan",
   "license": "MIT",
   "frameworks": "arduino",
   "platforms": "espressif32",

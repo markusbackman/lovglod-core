@@ -1,6 +1,7 @@
 #include "updater.h"
 #include "lovglod_core.h"
 #include "ota_policy.h"
+#include "telemetry.h"
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
@@ -28,7 +29,7 @@ using LovGlodCore::store;
 void progress(int pct)              { if (LovGlodCore::hooks().otaProgress) LovGlodCore::hooks().otaProgress(pct); }
 void flashBegin()                   { if (LovGlodCore::hooks().flashBegin) LovGlodCore::hooks().flashBegin(); }
 void flashEnd()                     { if (LovGlodCore::hooks().flashEnd) LovGlodCore::hooks().flashEnd(); }
-void reportFailure(const String &s) { if (LovGlodCore::hooks().otaFailed) LovGlodCore::hooks().otaFailed(s); }
+void reportFailure(const String &s) { Telemetry::event("ota_fail", s); }
 
 bool   gRequested = false;
 String   gStatus;                 // tom tills första kontrollen är gjord

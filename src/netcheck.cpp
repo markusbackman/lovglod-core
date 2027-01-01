@@ -1,5 +1,6 @@
 #include "netcheck.h"
 #include "lovglod_core.h"
+#include "offlinelog.h"
 #include "shl_config.h"
 #include <WiFi.h>
 
@@ -78,9 +79,8 @@ const String &run(StepCb onStep) {
     dnsProbe(SHL_LIVE_HOST);
     dnsProbe("api.github.com");
     const char *stats = LovGlodCore::product().statsHost;
-    const auto  lost  = LovGlodCore::hooks().statsUnreachable;
     const bool  statsDns = stats && dnsProbe(stats);
-    if (stats && !statsDns && lost) lost(/*dnsFailed=*/true);
+    if (stats && !statsDns) OfflineLog::noteFailure(OfflineLog::Stage::Dns);
 
     line("");
     line("TCP-anslutningar:");
@@ -94,8 +94,8 @@ const String &run(StepCb onStep) {
     tcpProbe  ("api.github.com:443 (OTA)", "api.github.com", 443);
     // Bara TCP, inget TLS: testet körs av sig självt när hämtningen faller och
     // ska inte kunna ta lampan med sig.
-    if (stats && !tcpProbe("workers.dev:443   (driftstatistik)", stats, 443) && statsDns && lost)
-        lost(/*dnsFailed=*/false);
+    if (stats && !tcpProbe("workers.dev:443   (driftstatistik)", stats, 443) && statsDns)
+        OfflineLog::noteFailure(OfflineLog::Stage::Server);
 
     line("");
     line("Tolkning:");
