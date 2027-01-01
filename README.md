@@ -1,7 +1,7 @@
 # lovglod-core
 
 Gemensam kod för [LövGlöd](https://github.com/markusbackman/lovglod) och
-[Hejaklack](https://github.com/markusbackman/bjorkloven-hejaklack), som ett
+[Hejaklack](https://github.com/markusbackman/lovglod-hejaklack), som ett
 PlatformIO-bibliotek. Det som är lika i båda produkterna ligger här, så att en
 rättelse når båda. Det som är unikt (listen, ansiktet, sensorerna) ligger kvar i
 respektive projekt.
