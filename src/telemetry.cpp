@@ -2,6 +2,7 @@
 #include "lovglod_core.h"
 #include "offlinelog.h"
 #include "shl.h"
+#include "tls.h"
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
@@ -193,8 +194,7 @@ bool preflight(uint32_t &t0) {
     crumb(ST_TLS);
     {
         WiFiClientSecure tls;
-        tls.setInsecure();
-        tls.setTimeout(10);
+        setupTls(tls, 10);
         const bool ok = tls.connect(product().statsHost, 443) == 1;
         char err[80] = "";
         if (!ok) tls.lastError(err, sizeof(err));
@@ -244,8 +244,7 @@ bool send(bool full, bool support = false) {
     // Samma avvägning som mot SHL: innehållet är inte känsligt, och en
     // hårdkodad rot-CA gör bara lampan tyst den dag Cloudflare byter kedja.
     WiFiClientSecure secure;
-    secure.setInsecure();
-    secure.setTimeout(10);
+    setupTls(secure, 10);
 
     HTTPClient http;
     http.setTimeout(8000);

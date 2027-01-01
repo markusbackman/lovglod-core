@@ -1,6 +1,7 @@
 #include "updater.h"
 #include "lovglod_core.h"
 #include "ota_policy.h"
+#include "tls.h"
 #include "telemetry.h"
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -64,8 +65,7 @@ String normalizeVersion(String v) {
 // ingen roll: en angripare som kan byta ut svaret kan ändå inte producera en
 // binär som går igenom mbedtls_pk_verify() utan den privata nyckeln.
 void configureTls(WiFiClientSecure &c) {
-    c.setInsecure();
-    c.setTimeout(20);
+    setupTls(c, 20);
 }
 
 // ── Integritet och äkthet ───────────────────────────────────────────────────

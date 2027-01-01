@@ -2,6 +2,7 @@
 #include "shl_config.h"
 #include "lovglod_core.h"
 #include "lovglod_trace.h"
+#include "tls.h"
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
@@ -17,8 +18,7 @@ String gLastError;
 // matchdata och skickar aldrig något känsligt. Vill man ha validering:
 // hämta rot-CA:t och byt setInsecure() mot setCACert().
 void configureTls(WiFiClientSecure &c) {
-    c.setInsecure();
-    c.setTimeout(12);
+    setupTls(c, 12);
 }
 
 // ── Datakälla ───────────────────────────────────────────────────────────────
@@ -524,7 +524,7 @@ bool sseConnect() {
     configureTls(gSse);
 
     [[maybe_unused]] const uint32_t t0 = millis();
-    if (!gSse.connect(SHL_LIVE_HOST, 443)) {
+    if (!gSse.connect(SHL_LIVE_HOST, 443, 8000)) {
         gLastError = "SSE: kunde inte ansluta till " SHL_LIVE_HOST ":443";
         TRACE("[sse] anslutning MISSLYCKADES efter %lu ms\n", millis() - t0);
         gSseRetryAt = millis() + 15000;
