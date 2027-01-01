@@ -30,8 +30,9 @@ Varje projekt pekar på en bestämd commit på main och väljer själv när det 
 
 ## Adminsidan
 
-Sidan i `web/` är densamma i båda produkterna: namn, läge, matchdata, testläge,
-uppdateringar, statistik och felsökning. Det unika lägger projektet till på två
+Sidan i `web/` följer LövGlöds, som är förlagan: samma avsnitt, rader och ord. Status, inställningar, åtgärder och hjälp överst,
+och allt tekniskt (uppdateringar, statistik, testläge, felsökning) hopfällt under
+Avancerat. Det unika lägger projektet till på två
 ställen: en `/product.js` (vad den exporterar står överst i `web/admin.js`) och
 en `Portal::Extension` i C++ (`portal.h`).
 
