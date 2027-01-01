@@ -81,29 +81,10 @@
   <button class="save">Spara inställningar</button>
 </div>
 
-<div id="pushBox" hidden>
-<h2>Matchläge på prov</h2>
-<div class="card">
-    <div class="grid2">
-      <div><label for="pUs">Löven</label><input type="number" id="pUs" min="0" value="0"></div>
-      <div><label for="pThem">Motståndare</label><input type="number" id="pThem" min="0" value="0"></div>
-      <div><label for="pPeriod">Period</label><input type="number" id="pPeriod" min="1" max="5" value="1"></div>
-      <div><label for="pState">Läge</label><select id="pState">
-        <option value="ongoing">Pågår</option><option value="intermission">Paus</option>
-        <option value="overtime">Övertid</option><option value="shootout">Straffar</option><option value="decided">Avgjord</option></select></div>
-      <div><label for="pPP">Numerär</label><select id="pPP"><option value="">Lika</option><option value="us">Powerplay</option><option value="them">Boxplay</option></select></div>
-      <div><label for="pClock">Speltid (min)</label><input type="number" id="pClock" min="0" max="20" value="5"></div>
-    </div>
-    <button id="pushGo">Visa matchläget</button><button class="ghost" id="pushEnd">Tillbaka till SHL</button>
-    <p class="note">Ett påhittat matchläge gäller i fem minuter efter senaste ändringen, sedan tar SHL över igen.</p>
-</div>
-</div>
-
 <h2>Fler åtgärder</h2>
 <div class="card">
   <button class="ghost" data-post="/api/refresh">Hämta matchdata nu</button>
   <button class="ghost" data-post="/api/ota/check">Sök efter uppdatering nu</button>
-  <button class="ghost" data-post="/api/restart" data-confirm="Starta om?">Starta om</button>
 </div>
 <a class="back" href="#felsokning">Felsökning →</a>
 </details>

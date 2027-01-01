@@ -115,20 +115,6 @@ document.querySelectorAll('.save').forEach(b => b.addEventListener('click', () =
   return r;
 })));
 
-// ── felsökningsläget ────────────────────────────────────────────────────────
-$('pushGo').addEventListener('click', () => act(async () => {
-  await post('/api/push', { live: {
-    us: +$('pUs').value, them: +$('pThem').value, period: +$('pPeriod').value,
-    clock: Math.round(+$('pClock').value * 60), state: $('pState').value, pp: $('pPP').value || null,
-  } });
-  poll();
-  return { msg: 'Matchläget visas' };
-}));
-$('pushEnd').addEventListener('click', () => act(async () => {
-  await post('/api/push', { end: true }); poll();
-  return { msg: 'Tillbaka till SHL' };
-}));
-
 // ── knappar ─────────────────────────────────────────────────────────────────
 document.querySelectorAll('[data-post]').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
@@ -183,7 +169,6 @@ function render(s) {
     ['Kanal', set.otaBeta ? 'Beta' : 'Stabil'],
     s.stats.available && ['Driftstatistik', ['Av', 'Grund', 'Utökad'][set.statsLevel]],
   ]);
-  $('pushBox').hidden = !set.debugPush;
   document.querySelectorAll('.statsBox').forEach(b => { b.hidden = !s.stats.available; });
   $('code').textContent = s.stats.code;
 }
