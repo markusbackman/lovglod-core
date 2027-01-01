@@ -24,7 +24,7 @@
 namespace {
 
 using LovGlodCore::product;
-using LovGlodCore::store;
+using LovGlodCore::settings;
 
 void progress(int pct)              { if (LovGlodCore::hooks().otaProgress) LovGlodCore::hooks().otaProgress(pct); }
 void flashBegin()                   { if (LovGlodCore::hooks().flashBegin) LovGlodCore::hooks().flashBegin(); }
@@ -279,8 +279,8 @@ static bool fetchManifest(const String &url, ReleaseInfo &out) {
 bool queryLatest(const String &source, ReleaseInfo &out) {
     out = ReleaseInfo();
 
-    if (!store()) { gStatus = "Uppdateringen är inte startad"; return false; }
-    const String url = resolveSourceUrl(source, store()->beta());
+    if (!settings()) { gStatus = "Uppdateringen är inte startad"; return false; }
+    const String url = resolveSourceUrl(source, settings()->otaBeta);
     if (url.length() < 8) return false;
 
     // Samma filter tjänar ett objekt (latest, eget manifest) och en lista
@@ -533,13 +533,13 @@ bool checkAndApply(const String &source) {
     }
 
     const OtaPolicy::Verdict verdict =
-        OtaPolicy::judge(current.c_str(), rel.version.c_str(), store()->beta());
+        OtaPolicy::judge(current.c_str(), rel.version.c_str(), settings()->otaBeta);
 
     if (verdict == OtaPolicy::Verdict::Same) {
         // Versionen står redan på raden ovanför (Firmware). Här räcker domen.
         gStatus = "Senaste versionen körs";
         LovGlodCore::log().printf("[ota] %s\n", gStatus.c_str());
-        store()->clearFailures();
+        settings()->clearOtaFailures();
         return false;
     }
 
@@ -553,8 +553,8 @@ bool checkAndApply(const String &source) {
         return false;
     }
 
-    if (store()->blocked(rel.version)) {
-        gStatus = "Version " + rel.version + " misslyckades " + String(store()->failures()) +
+    if (settings()->otaBlocked(rel.version)) {
+        gStatus = "Version " + rel.version + " misslyckades " + String(settings()->otaBadCount) +
                   " gånger — hoppas över";
         LovGlodCore::log().printf("[ota] %s\n", gStatus.c_str());
         return false;
@@ -571,7 +571,7 @@ bool checkAndApply(const String &source) {
     bool releaseFault = false;
     if (!downloadAndInstall(binUrl, rel, releaseFault)) {
         LovGlodCore::log().printf("[ota] misslyckades: %s\n", gStatus.c_str());
-        if (releaseFault) store()->noteFailure(rel.version);
+        if (releaseFault) settings()->noteOtaFailure(rel.version);
         reportFailure(rel.version + ": " + gStatus);
         progress(-1);
         return false;
@@ -580,7 +580,7 @@ bool checkAndApply(const String &source) {
     // Skriv ner vad vi startar om i, innan vi gör det. Rullar bootloadern
     // tillbaka den är det här den gamla firmwaren läser för att veta vilken
     // version som ska svartlistas. Se serviceOtaValidation() i main.cpp.
-    store()->notePending(rel.version);
+    settings()->noteOtaPending(rel.version);
 
     gStatus = "Installerade " + rel.version;
     LovGlodCore::log().println("[ota] klar — startar om i den nya firmwaren, på prov");

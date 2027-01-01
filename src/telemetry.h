@@ -5,7 +5,7 @@
 // Worker (tools/telemetri/ i lovglod) en stund efter uppkoppling och sedan regelbundet,
 // med de händelser som köats sedan förra gången. Två nivåer: grunden en gång
 // per dygn (version, upptid, omstarter, uppdateringar) och den utökade var
-// sjätte timme (allt), se build() och LovGlodCore::StatsStore. Det som är unikt för en
+// sjätte timme (allt), se build() och CoreSettings::statsExtended. Det som är unikt för en
 // produkt lägger den själv till med kroken statsFields.
 //
 // Tre regler styr allt här:

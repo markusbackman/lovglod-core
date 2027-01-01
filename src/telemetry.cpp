@@ -12,7 +12,7 @@
 #include <utility>
 
 using LovGlodCore::product;
-using LovGlodCore::stats;
+using LovGlodCore::settings;
 
 namespace {
 
@@ -106,17 +106,17 @@ void build(JsonDocument &doc, bool full, bool support = false) {
     doc["lvl"]      = full ? 2 : 1;                // 1 = grund, 2 = utökad
     if (support) doc["support"] = true;            // skickad med knappen för support
     doc["product"]  = product().statsProduct;
-    doc["id"]       = stats()->id();
+    doc["id"]       = settings()->deviceId;
     doc["fw"]       = product().version;
-    doc["beta"]     = LovGlodCore::store()->beta();
+    doc["beta"]     = settings()->otaBeta;
     doc["t"]        = nowUtc();
     doc["up"]       = millis() / 1000;
-    doc["boots"]    = stats()->boots();
-    doc["badBoots"] = stats()->abnormalBoots();
+    doc["boots"]    = settings()->bootCount;
+    doc["badBoots"] = settings()->abnormalBoots;
     doc["reset"]    = resetCode();
 
     if (full) {
-        const String name = stats()->name();
+        const String &name = settings()->name;
         if (name.length()) doc["name"] = name;
         doc["heap"]     = ESP.getFreeHeap();
         doc["minHeap"]  = ESP.getMinFreeHeap();
@@ -214,7 +214,7 @@ bool preflight(uint32_t &t0) {
 // intervall för båda.
 uint32_t interval() {
     if (gServerInterval) return gServerInterval;
-    return stats()->extended() ? TELEMETRY_INTERVAL_MS : TELEMETRY_BASIC_INTERVAL_MS;
+    return settings()->statsExtended ? TELEMETRY_INTERVAL_MS : TELEMETRY_BASIC_INTERVAL_MS;
 }
 
 bool send(bool full, bool support = false) {
@@ -300,7 +300,7 @@ bool send(bool full, bool support = false) {
 
 namespace Telemetry {
 
-bool available() { return product().statsHost && stats(); }
+bool available() { return product().statsHost && settings(); }
 
 void checkCrashedInSend() {
     const bool powerOn = esp_reset_reason() == ESP_RST_POWERON;
@@ -352,7 +352,7 @@ void event(const char *type, const String &detail) {
 void loop(bool inLiveWindow) {
     if (!available()) return;
     const uint32_t recovery = OfflineLog::recoverySequence();
-    if (stats()->extended() && recovery != gSeenRecovery) {
+    if (settings()->statsExtended && recovery != gSeenRecovery) {
         gSeenRecovery = recovery;
         gStarted = true;
         gNextSend = millis();
@@ -363,11 +363,11 @@ void loop(bool inLiveWindow) {
     // support" har sagt ja till just den rapporten, hel, även om statistiken
     // annars är av eller bara grunden.
     if (gForce) {
-        const bool full    = gForceFull || stats()->extended();
+        const bool full    = gForceFull || settings()->statsExtended;
         const bool support = gForceFull;
         gForce     = false;
         gForceFull = false;
-        if (!support && !stats()->basic()) return;
+        if (!support && !settings()->statsBasic) return;
         gStarted   = true;
         gCrashOff  = false;
         const uint32_t s0 = millis();
@@ -378,7 +378,7 @@ void loop(bool inLiveWindow) {
         return;
     }
 
-    if (!stats()->basic()) return;
+    if (!settings()->statsBasic) return;
     if (gServerOff || gCrashOff) return;
 
     if (!gStarted) {
@@ -390,7 +390,7 @@ void loop(bool inLiveWindow) {
     if (inLiveWindow) return;         // väntar in slutsignalen, och tar då kön med sig
 
     const uint32_t s0 = millis();
-    const bool ok = send(stats()->extended());
+    const bool ok = send(settings()->statsExtended);
     if (LovGlodCore::hooks().statsSent) LovGlodCore::hooks().statsSent(ok, millis() - s0);
     gNextSend = millis() + (ok ? interval() : TELEMETRY_RETRY_MS);
     LovGlodCore::log().printf("[tele] %s — %s\n", gStatus.c_str(), gLastTrace.c_str());
@@ -412,8 +412,8 @@ String supportCode(const String &id) {
 String preview() {
     if (!available()) return "";
     JsonDocument doc;
-    build(doc, stats()->extended());
-    appendOffline(doc, stats()->extended());
+    build(doc, settings()->statsExtended);
+    appendOffline(doc, settings()->statsExtended);
     String out;
     serializeJsonPretty(doc, out);
     return out;
@@ -424,7 +424,7 @@ const String &statusText() {
     static const String none    = "Ingen mottagare inbyggd i den här firmwaren";
     static const String paused  = "Pausad av servern till nästa omstart";
     if (!available())       return none;
-    if (!stats()->basic()) return off;
+    if (!settings()->statsBasic) return off;
     if (gServerOff)          return paused;
     if (gCrashOff) {
         static String crashed;

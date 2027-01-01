@@ -15,6 +15,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --upgrade platformio
+      - run: python3 tools/embed.py --check
       - run: pio test -d ci/native
 
   build:

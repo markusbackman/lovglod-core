@@ -1,16 +1,20 @@
 #pragma once
 #include <Arduino.h>
 #include <ArduinoJson.h>
+#include "core_settings.h"
 
 // Gemensam grund för LövGlöd och Hejaklack. Biblioteket vet inget om
 // produkten det sitter i: namn, nyckel och version kommer in via Product, och
-// det som ska synas eller sparas går ut via Hooks och OtaStore.
+// det som ska synas går ut via Hooks.
 //
-// begin() ska anropas i setup(), före första användningen av Shl, Updater,
-// NetCheck eller Telemetry. Strängarna kopieras inte — använd literaler.
+// begin() ska anropas i setup(), efter settings.load() och före resten av
+// biblioteket. Strängarna kopieras inte — använd literaler.
 namespace LovGlodCore {
 
 struct Product {
+    const char *title;           // "Hejaklack", som det står på adminsidan
+    const char *hostname;        // "hejaklack" → http://hejaklack.local
+    const char *apPrefix;        // setup-nätets namn, utan de fyra sista tecknen
     const char *userAgent;       // "LovGlod/1.2.3"
     const char *version;         // FW_VERSION
     const char *otaPublicKey;    // PEM, produktens egen nyckel
@@ -29,39 +33,13 @@ struct Hooks {
     void (*statsSent)(bool ok, uint32_t ms);     // efter varje försök att skicka
 };
 
-// Det uppdateringen behöver minnas mellan starter. Produkten sparar det i NVS.
-class OtaStore {
-public:
-    virtual ~OtaStore() = default;
-    virtual bool    beta() const = 0;
-    virtual bool    blocked(const String &version) const = 0;
-    virtual uint8_t failures() const = 0;
-    virtual void    noteFailure(const String &version) = 0;
-    virtual void    notePending(const String &version) = 0;
-    virtual void    clearFailures() = 0;
-};
-
-// Det driftstatistiken behöver veta. Nivåerna väljer ägaren, se telemetry.h.
-class StatsStore {
-public:
-    virtual ~StatsStore() = default;
-    virtual bool     basic() const = 0;
-    virtual bool     extended() const = 0;
-    virtual String   id() const = 0;             // 16 hex, från Telemetry::newId()
-    virtual String   name() const = 0;           // ägarens smeknamn, tomt = inget
-    virtual uint32_t boots() const = 0;
-    virtual uint32_t abnormalBoots() const = 0;  // i följd
-};
-
 // Alla krokar får vara nullptr. log är Serial eller något som speglar den.
-void begin(const Product &product, const Hooks &hooks, OtaStore &store, Print &log,
-           StatsStore *stats = nullptr);
+void begin(const Product &product, const Hooks &hooks, CoreSettings &settings, Print &log);
 
 // För biblioteket självt.
 const Product &product();
 const Hooks   &hooks();
-OtaStore      *store();
-StatsStore    *stats();
+CoreSettings  *settings();       // nullptr före begin()
 Print         &log();
 
 }  // namespace LovGlodCore

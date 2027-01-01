@@ -1,27 +1,24 @@
 #include "lovglod_core.h"
 
 namespace {
-LovGlodCore::Product   gProduct = {"LovGlodCore", "0.0.0", "", "", "", nullptr, "", ""};
-LovGlodCore::Hooks     gHooks   = {};
-LovGlodCore::OtaStore *gStore   = nullptr;
-LovGlodCore::StatsStore *gStats = nullptr;
-Print               *gLog     = nullptr;
+LovGlodCore::Product gProduct = {"", "", "", "LovGlodCore", "0.0.0", "", "", "", nullptr, "", ""};
+LovGlodCore::Hooks   gHooks   = {};
+CoreSettings        *gSettings = nullptr;
+Print               *gLog      = nullptr;
 }  // namespace
 
 namespace LovGlodCore {
 
-void begin(const Product &p, const Hooks &h, OtaStore &s, Print &l, StatsStore *st) {
-    gProduct = p;
-    gHooks   = h;
-    gStore   = &s;
-    gStats   = st;
-    gLog     = &l;
+void begin(const Product &p, const Hooks &h, CoreSettings &s, Print &l) {
+    gProduct  = p;
+    gHooks    = h;
+    gSettings = &s;
+    gLog      = &l;
 }
 
-const Product &product() { return gProduct; }
-const Hooks   &hooks()   { return gHooks; }
-OtaStore      *store()   { return gStore; }
-StatsStore    *stats()   { return gStats; }
-Print         &log()     { return gLog ? *gLog : Serial; }
+const Product &product()  { return gProduct; }
+const Hooks   &hooks()    { return gHooks; }
+CoreSettings  *settings() { return gSettings; }
+Print         &log()      { return gLog ? *gLog : Serial; }
 
 }  // namespace LovGlodCore

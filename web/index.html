@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0C2A1F">
+<title>Admin</title>
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<header class="bar"><div class="in"><span class="mk"></span><b id="title"></b><small id="fw">Admin</small></div></header>
+
+<section class="hero"><div class="in">
+  <div id="heroSlot"></div>
+  <div>
+    <p class="eye" id="eyebrow">Just nu</p>
+    <h1 id="headline">—</h1>
+    <p class="lead" id="lead">Hämtar läget…</p>
+    <div class="chips" id="chips"></div>
+  </div>
+</div></section>
+
+<main class="in">
+
+<h2>Matchdata</h2>
+<div class="grid2">
+  <div class="card"><table id="match"></table>
+    <div class="row"><button class="ghost" data-post="/api/refresh">Hämta matchdata nu</button></div></div>
+  <div class="card"><table id="device"></table></div>
+</div>
+
+<div id="productSlot"></div>
+
+<h2>Inställningar</h2>
+<div class="card grid2">
+  <div id="settingsSlot"></div>
+  <div>
+    <label for="goalDelayS">Tv-fördröjning <span class="val" id="goalDelaySV"></span></label>
+    <input type="range" id="goalDelayS" min="0" max="180" step="5">
+    <p class="note">Sekunder som tv:n ligger efter arenan. Mål räknas från när de gjordes, så att ingen i rummet får dem avslöjade.</p>
+    <label for="name">Namn</label>
+    <input id="name" maxlength="32" placeholder="t.ex. Vardagsrummet">
+  </div>
+</div>
+<div class="row"><button class="gold" id="save">Spara inställningar</button></div>
+
+<h2>Testa</h2>
+<div id="testSlot"></div>
+<div class="card" id="pushCard">
+  <label class="check" style="margin-top:0"><input type="checkbox" id="debugPush"> Testläge: låt sidan (och mock-servern) styra matchläget</label>
+  <div id="pushBox" hidden>
+    <div class="grid2" style="margin-top:12px">
+      <div><label for="pUs">Löven</label><input type="number" id="pUs" min="0" value="0"></div>
+      <div><label for="pThem">Motståndare</label><input type="number" id="pThem" min="0" value="0"></div>
+      <div><label for="pPeriod">Period</label><input type="number" id="pPeriod" min="1" max="5" value="1"></div>
+      <div><label for="pState">Läge</label><select id="pState">
+        <option value="ongoing">Pågår</option><option value="intermission">Paus</option>
+        <option value="overtime">Övertid</option><option value="shootout">Straffar</option><option value="decided">Avgjord</option></select></div>
+      <div><label for="pPP">Numerär</label><select id="pPP"><option value="">Lika</option><option value="us">Powerplay</option><option value="them">Boxplay</option></select></div>
+      <div><label for="pClock">Speltid (min)</label><input type="number" id="pClock" min="0" max="20" value="5"></div>
+    </div>
+    <div class="row"><button id="pushGo">Visa matchläget</button><button class="ghost" id="pushEnd">Tillbaka till SHL</button></div>
+    <p class="note">Ett påhittat matchläge gäller i fem minuter efter senaste ändringen, sedan tar SHL över igen.</p>
+  </div>
+</div>
+
+<h2>Uppdateringar</h2>
+<div class="card">
+  <table id="ota"></table>
+  <label for="otaSource">Uppdateringskälla (tom = av)</label>
+  <input id="otaSource" placeholder="owner/repo eller https://…/firmware.json">
+  <label class="check"><input type="checkbox" id="otaBeta"> Betakanal (förhandsversioner)</label>
+  <p class="warn" id="betaWarn" hidden><b>Varning: betakanalen</b>Betaversioner är otestade. En beta kan sluta svara, tappa WiFi eller fastna vid start, och då måste enheten flashas om över USB.</p>
+  <div class="row"><button class="gold" id="saveOta">Spara</button><button class="ghost" data-post="/api/ota/check">Sök efter uppdatering nu</button></div>
+</div>
+
+<div id="statsBox">
+<h2>Hjälp och statistik</h2>
+<div class="card">
+  <table id="stats"></table>
+  <label for="statsLevel">Driftstatistik</label>
+  <select id="statsLevel">
+    <option value="2">Utökad: hela hälsorapporten var 6:e timme</option>
+    <option value="1">Grund: version, omstarter och uppdateringar en gång per dygn</option>
+    <option value="0">Av: skickar ingenting</option>
+  </select>
+  <div class="row"><button class="ghost" data-post="/api/stats/send">Skicka status till support</button></div>
+  <p class="note">Går till den som byggt enheten. Inget om ditt nät eller hem. Vad som skickas syns under Felsökning. Knappen skickar en hel rapport en gång, även om statistiken är av.</p>
+</div>
+</div>
+
+<h2>System</h2>
+<div class="card">
+  <div class="row" style="margin-top:0">
+    <button class="ghost" id="showDebug">Felsökning</button>
+    <button class="ghost" data-post="/api/netcheck">Testa nätverket</button>
+    <button class="ghost" data-post="/api/restart" data-confirm="Starta om?">Starta om</button>
+    <button class="danger" data-post="/api/forget" data-confirm="Glömma WiFi? Enheten startar sitt eget nät igen.">Glöm WiFi</button>
+  </div>
+  <pre id="debug" hidden></pre>
+</div>
+
+</main>
+<div class="toast" id="toast"></div>
+<script type="module" src="/admin.js"></script>
+</body>
+</html>
